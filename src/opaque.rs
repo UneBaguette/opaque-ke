@@ -16,7 +16,7 @@ use generic_array::sequence::Concat;
 use generic_array::{ArrayLength, GenericArray};
 use hkdf::{Hkdf, HkdfExtract};
 use hybrid_array::Array;
-use hybrid_array::typenum::{Sum, Unsigned};
+use hybrid_array::typenum::Sum;
 use rand::CryptoRng;
 use subtle::{Choice, ConstantTimeEq, CtOption};
 use voprf::{BlindedElement, Group as _, OprfClient, OprfClientLen};
@@ -289,14 +289,9 @@ impl<CS: CipherSuite> ClientRegistration<CS> {
 
     /// Deserialization from bytes
     pub fn deserialize(mut input: &[u8]) -> Result<Self, ProtocolError> {
-        let client_len = OprfClientLen::<CS::OprfCs>::USIZE;
-
-        if input.len() < client_len {
-            return Err(voprf::Error::Deserialization.into());
-        }
-
-        let oprf_client = OprfClient::deserialize(&input[..client_len])?;
-        input = &input[client_len..];
+        let oprf_client = OprfClient::deserialize(
+            &input.take_array::<OprfClientLen<CS::OprfCs>>("OPRF client")?,
+        )?;
 
         let blinded_element = BlindedElement::deserialize(input)?;
 
@@ -496,14 +491,9 @@ impl<CS: CipherSuite> ClientLogin<CS> {
         <CS::KeyExchange as KeyExchange>::KE1Message: Deserialize + Serialize,
         <CS::KeyExchange as KeyExchange>::KE1State: Deserialize + Serialize,
     {
-        let client_len = OprfClientLen::<CS::OprfCs>::USIZE;
-
-        if input.len() < client_len {
-            return Err(voprf::Error::Deserialization.into());
-        }
-
-        let oprf_client = OprfClient::deserialize(&input[..client_len])?;
-        input = &input[client_len..];
+        let oprf_client = OprfClient::deserialize(
+            &input.take_array::<OprfClientLen<CS::OprfCs>>("OPRF client")?,
+        )?;
 
         Ok(Self {
             oprf_client,

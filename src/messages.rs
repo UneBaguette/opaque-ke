@@ -15,7 +15,7 @@ use digest::Output;
 use generic_array::sequence::Concat;
 use generic_array::{ArrayLength, GenericArray};
 use hybrid_array::Array;
-use hybrid_array::typenum::{Sum, Unsigned};
+use hybrid_array::typenum::Sum;
 use rand::CryptoRng;
 use voprf::{BlindedElement, BlindedElementLen, EvaluationElement, EvaluationElementLen};
 use zeroize::Zeroizing;
@@ -262,14 +262,9 @@ impl<CS: CipherSuite> RegistrationResponse<CS> {
 
     /// Deserialization from bytes
     pub fn deserialize(mut input: &[u8]) -> Result<Self, ProtocolError> {
-        let elem_len = EvaluationElementLen::<CS::OprfCs>::USIZE;
-
-        if input.len() < elem_len {
-            return Err(voprf::Error::Deserialization.into());
-        }
-
-        let evaluation_element = EvaluationElement::deserialize(&input[..elem_len])?;
-        input = &input[elem_len..];
+        let evaluation_element = EvaluationElement::deserialize(
+            &input.take_array::<EvaluationElementLen<CS::OprfCs>>("evaluation element")?,
+        )?;
 
         Ok(Self {
             evaluation_element,
@@ -367,14 +362,9 @@ impl<CS: CipherSuite> CredentialRequest<CS> {
     where
         <CS::KeyExchange as KeyExchange>::KE1Message: Deserialize,
     {
-        let elem_len = BlindedElementLen::<CS::OprfCs>::USIZE;
-
-        if input.len() < elem_len {
-            return Err(voprf::Error::Deserialization.into());
-        }
-
-        let blinded_element = BlindedElement::deserialize(&input[..elem_len])?;
-        *input = &input[elem_len..];
+        let blinded_element = BlindedElement::deserialize(
+            &input.take_array::<BlindedElementLen<CS::OprfCs>>("blinded element")?,
+        )?;
 
         Ok(Self {
             blinded_element,
@@ -426,14 +416,9 @@ impl<CS: CipherSuite> CredentialResponse<CS> {
     where
         <CS::KeyExchange as KeyExchange>::KE2Message: Deserialize,
     {
-        let elem_len = voprf::EvaluationElementLen::<CS::OprfCs>::USIZE;
-
-        if input.len() < elem_len {
-            return Err(voprf::Error::Deserialization.into());
-        }
-
-        let evaluation_element = EvaluationElement::deserialize(&input[..elem_len])?;
-        input = &input[elem_len..];
+        let evaluation_element = EvaluationElement::deserialize(
+            &input.take_array::<voprf::EvaluationElementLen<CS::OprfCs>>("evaluation element")?,
+        )?;
 
         Ok(Self {
             evaluation_element,
